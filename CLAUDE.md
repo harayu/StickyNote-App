@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The app was built from the Vite + React + TypeScript scaffold at `04_sticky_note/`, following TASK.md's fixed 9-step process — **all 9 steps are complete**. Data layer (`types.ts`, `lib/storage.ts`, `lib/colors.ts`, `hooks/useStickyNotes.ts`) and UI components (`Toolbar`, `StickyBoard`, `StickyNoteItem`, `ColorPicker`, `App.tsx`) were both built test-first; 26 Vitest tests pass, oxlint is clean (one pre-existing warning in shadcn-generated `components/ui/button.tsx`, not our code), `tsc -b` and `vite build` succeed, and the app was manually verified in-browser (add/edit/drag/recolor/delete/reload-persistence all confirmed working). `README.md` documents the finished app. See `/Users/harayu/.claude/plans/fuzzy-crafting-puppy.md` for the original approved design.
+The app was built from the Vite + React + TypeScript scaffold at `sticky_note/`, following TASK.md's fixed 9-step process — **all 9 steps are complete**. Data layer (`types.ts`, `lib/storage.ts`, `lib/colors.ts`, `hooks/useStickyNotes.ts`) and UI components (`Toolbar`, `StickyBoard`, `StickyNoteItem`, `ColorPicker`, `App.tsx`) were both built test-first; 26 Vitest tests pass, oxlint is clean (one pre-existing warning in shadcn-generated `components/ui/button.tsx`, not our code), `tsc -b` and `vite build` succeed, and the app was manually verified in-browser (add/edit/drag/recolor/delete/reload-persistence all confirmed working). `README.md` documents the finished app. See `/Users/harayu/.claude/plans/fuzzy-crafting-puppy.md` for the original approved design.
 
 **Non-obvious fix applied during development**: the drag handle originally covered the entire note header + textarea (both marked `data-no-drag`), leaving almost no surface to grab — this passed all unit tests (jsdom doesn't do real hit-testing) but was unusable in the actual browser. Fixed by making the header a drag handle (only the color-swatch trigger and delete button are `data-no-drag`, not the whole header div) with `cursor-grab` styling. If touching `StickyNoteItem.tsx` or `ColorPicker.tsx` again, preserve this — don't blanket-mark whole containers `data-no-drag`, only mark the specific interactive controls.
 
@@ -20,9 +20,9 @@ The app was built from the Vite + React + TypeScript scaffold at `04_sticky_note
 
 `node_modules` **must not be a real directory inside this Dropbox tree** — it will silently break Vitest. Root cause: on this machine, Dropbox manages files via macOS's File Provider (on-demand download) extension. Vite/tsc do single-file-at-a-time access and tolerate this fine, but Vitest's worker-thread startup does a burst of near-simultaneous `require()` calls across thousands of `node_modules` files; that burst either hangs for exactly 60s (Vitest's hardcoded `START_TIMEOUT`, not configurable) or throws `Unknown system error -70` on `read`. `npm run build` / `npx tsc -b` working is not evidence that Vitest will work.
 
-**Current fix (already applied)**: the real `node_modules` was moved to `~/.cache/claude-node-modules/04_sticky_note/node_modules` (outside Dropbox), and `04_sticky_note/node_modules` is a symlink to it. This is required — the cache directory's **basename must literally be `node_modules`**, or Node's module resolution (which walks up the real, symlink-resolved path looking for a directory named exactly `node_modules`) breaks with `ERR_MODULE_NOT_FOUND` for packages like `@vitest/utils`.
+**Current fix (already applied)**: the real `node_modules` was moved to `~/.cache/claude-node-modules/sticky_note/node_modules` (outside Dropbox), and `sticky_note/node_modules` is a symlink to it. This is required — the cache directory's **basename must literally be `node_modules`**, or Node's module resolution (which walks up the real, symlink-resolved path looking for a directory named exactly `node_modules`) breaks with `ERR_MODULE_NOT_FOUND` for packages like `@vitest/utils`.
 
-**Implication for future work**: `npm install` inside `04_sticky_note/` will write through the symlink and work normally (npm follows the symlink transparently). If the symlink is ever missing/broken (e.g. after a fresh `git clone` elsewhere, or on another machine), just run `npm install` again from a normal (non-Dropbox) or fast location, or recreate the symlink pointing at a `node_modules` directory outside any Dropbox/iCloud-synced path. Do **not** try to "fix" this by setting the `com.dropbox.ignored` xattr on an in-place `node_modules` — that was tried and made things worse (triggered `errno -70` read failures, likely from Dropbox re-evaluating/dehydrating files mid-change).
+**Implication for future work**: `npm install` inside `sticky_note/` will write through the symlink and work normally (npm follows the symlink transparently). If the symlink is ever missing/broken (e.g. after a fresh `git clone` elsewhere, or on another machine), just run `npm install` again from a normal (non-Dropbox) or fast location, or recreate the symlink pointing at a `node_modules` directory outside any Dropbox/iCloud-synced path. Do **not** try to "fix" this by setting the `com.dropbox.ignored` xattr on an in-place `node_modules` — that was tried and made things worse (triggered `errno -70` read failures, likely from Dropbox re-evaluating/dehydrating files mid-change).
 
 ## Source of truth: TASK.md
 
@@ -62,10 +62,10 @@ There's also a "詰まりポイント" (pitfalls) section in `TASK.md` documenti
 
 ## Commands
 
-All commands run from `04_sticky_note/` (the actual project root; the repo root itself has no build tooling).
+All commands run from `sticky_note/` (the actual project root; the repo root itself has no build tooling).
 
 ```bash
-cd 04_sticky_note
+cd sticky_note
 npm run dev        # start Vite dev server
 npm run build      # tsc -b (project-references typecheck) && vite build
 npm run lint       # oxlint
